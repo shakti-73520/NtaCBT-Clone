@@ -24,15 +24,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -186,13 +190,26 @@ fun TestConfigScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text("Total Matching Questions", color = MemoColors.TextSecondary, fontSize = 12.sp)
-                        Text("%,d".format(snap.totalMatchingQuestions), color = MemoColors.PrimaryBlue, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(38.dp).background(MemoColors.TintBlue, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Layers, contentDescription = null, tint = MemoColors.PrimaryBlue, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("Total Matching Questions", color = MemoColors.TextSecondary, fontSize = 12.sp)
+                            Text("%,d".format(snap.totalMatchingQuestions), color = MemoColors.PrimaryBlue, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                        }
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Available Unused (${uiState.solvingMode.label})", color = MemoColors.TextSecondary, fontSize = 12.sp)
-                        Text("%,d".format(availableUnused), color = MemoColors.AccentGreen, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("Available Unused (${uiState.solvingMode.label})", color = MemoColors.TextSecondary, fontSize = 12.sp)
+                            Text("%,d".format(availableUnused), color = MemoColors.AccentGreen, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MemoColors.AccentGreen, modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -343,6 +360,7 @@ fun TestConfigScreen(
                         ModeSelectCard(
                             title = "CBT Mode",
                             subtitle = "${snap.eligibleCbtUnused} unused",
+                            icon = Icons.Default.Bolt,
                             selected = uiState.solvingMode == SolvingMode.CBT,
                             accent = MemoColors.PrimaryBlue,
                             tintBg = MemoColors.TintBlue,
@@ -352,6 +370,7 @@ fun TestConfigScreen(
                         ModeSelectCard(
                             title = "Stylus Mode",
                             subtitle = "${snap.eligibleStylusUnused} unused",
+                            icon = Icons.Default.Brush,
                             selected = uiState.solvingMode == SolvingMode.STYLUS,
                             accent = MemoColors.AccentPurple,
                             tintBg = MemoColors.TintPurple,
@@ -371,7 +390,11 @@ fun TestConfigScreen(
                 color = MemoColors.CardWhite
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Test Preview", color = MemoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Visibility, contentDescription = null, tint = MemoColors.PrimaryBlue, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Test Preview", color = MemoColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "Requested: ${uiState.requestedCount} | Available: $availableUnused | " +
@@ -512,6 +535,7 @@ private fun TimerUnitBox(
 private fun ModeSelectCard(
     title: String,
     subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
     accent: Color,
     tintBg: Color,
@@ -524,9 +548,19 @@ private fun ModeSelectCard(
         color = if (selected) tintBg else MemoColors.SoftTintBg,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) accent else MemoColors.DividerLight)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(title, color = if (selected) accent else MemoColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = MemoColors.TextSecondary, fontSize = 12.sp)
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, color = if (selected) accent else MemoColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = MemoColors.TextSecondary, fontSize = 12.sp)
+            }
+            if (selected) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,7 +53,8 @@ import com.memoneet.qbank.ui.theme.MemoColors
 data class DropdownOption(
     val id: String,
     val label: String,
-    val count: Int? = null
+    val count: Int? = null,
+    val groupTag: String? = null
 )
 
 @Composable
@@ -265,9 +267,18 @@ private fun DropdownChecklistPopup(
     onDismiss: () -> Unit
 ) {
     val showSearch = options.size > 10
-    val filteredOptions = remember(options, searchQuery) {
-        if (!showSearch || searchQuery.isBlank()) options
-        else options.filter { it.label.contains(searchQuery.trim(), ignoreCase = true) }
+    val groupTags = remember(options) {
+        options.mapNotNull { it.groupTag }.distinct()
+    }
+    var selectedGroupTag by remember { mutableStateOf<String?>(null) }
+
+    val filteredOptions = remember(options, searchQuery, selectedGroupTag) {
+        options.filter { opt ->
+            val matchesGroup = selectedGroupTag == null || opt.groupTag == selectedGroupTag
+            val matchesSearch = !showSearch || searchQuery.isBlank() ||
+                opt.label.contains(searchQuery.trim(), ignoreCase = true)
+            matchesGroup && matchesSearch
+        }
     }
 
     Popup(
@@ -335,6 +346,48 @@ private fun DropdownChecklistPopup(
                             .fillMaxWidth()
                             .padding(vertical = 6.dp)
                     )
+                }
+
+                if (groupTags.size > 1) {
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        item {
+                            val allSel = selectedGroupTag == null
+                            Surface(
+                                modifier = Modifier.clickable { selectedGroupTag = null },
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (allSel) MemoColors.PrimaryBlue else MemoColors.SoftTintBg
+                            ) {
+                                Text(
+                                    text = "All",
+                                    color = if (allSel) Color.White else MemoColors.TextPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        items(groupTags) { tag ->
+                            val isSel = selectedGroupTag == tag
+                            Surface(
+                                modifier = Modifier.clickable { selectedGroupTag = if (isSel) null else tag },
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isSel) MemoColors.PrimaryBlue else MemoColors.SoftTintBg
+                            ) {
+                                Text(
+                                    text = tag,
+                                    color = if (isSel) Color.White else MemoColors.TextPrimary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 HorizontalDivider(color = MemoColors.DividerLight)

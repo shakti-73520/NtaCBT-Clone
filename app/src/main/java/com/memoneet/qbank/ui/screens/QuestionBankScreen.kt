@@ -268,13 +268,26 @@ fun QuestionBankScreen(
                 onClear = viewModel::clearSubjects
             )
 
+            val subjectAbbrev: (String) -> String = { sourceId ->
+                val name = catalog.subjects.firstOrNull { it.id == sourceId }?.name ?: sourceId
+                when {
+                    name.contains("Bio", ignoreCase = true) -> "Bio"
+                    name.contains("Chem", ignoreCase = true) -> "Chem"
+                    name.contains("Phys", ignoreCase = true) -> "Phys"
+                    name.contains("NTA", ignoreCase = true) -> "NTA"
+                    else -> name.take(6)
+                }
+            }
+
             HierarchyDropdownField(
                 title = "Chapter",
                 defaultLabel = "All Chapters",
                 icon = Icons.Default.Folder,
                 iconTint = MemoColors.AccentAmber,
                 iconBg = MemoColors.TintAmber,
-                options = eligibleChapters.map { DropdownOption(it.uid, it.name, it.questionCount) },
+                options = eligibleChapters.map {
+                    DropdownOption(it.uid, it.name, it.questionCount, groupTag = subjectAbbrev(it.sourceId))
+                },
                 selectedIds = filter.selectedChapterUids,
                 onToggleOption = viewModel::toggleChapter,
                 onSelectAll = { viewModel.selectAllChapters(eligibleChapters.map { it.uid }) },
@@ -287,7 +300,9 @@ fun QuestionBankScreen(
                 icon = Icons.Default.TrackChanges,
                 iconTint = MemoColors.AccentPurple,
                 iconBg = MemoColors.TintPurple,
-                options = eligibleTopics.map { DropdownOption(it.uid, it.name, it.questionCount) },
+                options = eligibleTopics.map {
+                    DropdownOption(it.uid, it.name, it.questionCount, groupTag = subjectAbbrev(it.sourceId))
+                },
                 selectedIds = filter.selectedTopicUids,
                 onToggleOption = viewModel::toggleTopic,
                 onSelectAll = { viewModel.selectAllTopics(eligibleTopics.map { it.uid }) },
