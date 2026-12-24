@@ -19,7 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Help
 import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MenuBook
@@ -41,10 +45,14 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,53 +79,97 @@ fun QuestionBankScreen(
     viewModel: QuestionBankViewModel,
     onApplySuccess: () -> Unit
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val showComingSoon: (String) -> Unit = { name ->
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar("$name — coming in next phase")
+        }
+    }
+
     Scaffold(
         containerColor = MemoColors.LavenderBg,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MemoColors.LavenderBg)
                     .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = MemoColors.ShadowTint)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(MemoColors.PrimaryBlueLight, MemoColors.PrimaryBlueDark)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = MemoColors.ShadowTint)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(MemoColors.PrimaryBlueLight, MemoColors.PrimaryBlueDark)
+                                ),
+                                RoundedCornerShape(14.dp)
                             ),
-                            RoundedCornerShape(14.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MenuBook,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp)
-                    )
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MenuBook,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(SpanStyle(color = MemoColors.TextPrimary, fontWeight = FontWeight.ExtraBold)) {
+                                    append("Neet")
+                                }
+                                withStyle(SpanStyle(color = MemoColors.PrimaryBlue, fontWeight = FontWeight.ExtraBold)) {
+                                    append("Db")
+                                }
+                            },
+                            fontSize = 24.sp
+                        )
+                        Text(
+                            text = "Question Bank",
+                            color = MemoColors.TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = MemoColors.TextPrimary, fontWeight = FontWeight.ExtraBold)) {
-                                append("Memo")
-                            }
-                            withStyle(SpanStyle(color = MemoColors.PrimaryBlue, fontWeight = FontWeight.ExtraBold)) {
-                                append("Neet")
-                            }
-                        },
-                        fontSize = 24.sp
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    HeaderQuickIcon(
+                        icon = Icons.Default.AutoStories,
+                        tint = MemoColors.AccentPink,
+                        bg = MemoColors.TintPink,
+                        desc = "Mistake Book",
+                        onClick = { showComingSoon("Mistake Book") }
                     )
-                    Text(
-                        text = "Question Bank",
-                        color = MemoColors.TextSecondary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
+                    HeaderQuickIcon(
+                        icon = Icons.Default.History,
+                        tint = MemoColors.AccentPurple,
+                        bg = MemoColors.TintPurple,
+                        desc = "History",
+                        onClick = { showComingSoon("History") }
+                    )
+                    HeaderQuickIcon(
+                        icon = Icons.Default.Assessment,
+                        tint = MemoColors.AccentGreen,
+                        bg = MemoColors.TintGreen,
+                        desc = "Total Summary",
+                        onClick = { showComingSoon("Total Summary") }
+                    )
+                    HeaderQuickIcon(
+                        icon = Icons.Default.Bookmarks,
+                        tint = MemoColors.AccentAmber,
+                        bg = MemoColors.TintAmber,
+                        desc = "Bookmarks",
+                        onClick = { showComingSoon("Bookmarks") }
                     )
                 }
             }
@@ -520,6 +572,27 @@ fun QuestionBankScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HeaderQuickIcon(
+    icon: ImageVector,
+    tint: Color,
+    bg: Color,
+    desc: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .shadow(4.dp, CircleShape, ambientColor = MemoColors.ShadowTint)
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = desc, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
 
