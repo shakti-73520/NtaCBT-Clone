@@ -72,7 +72,8 @@ import com.memoneet.qbank.ui.viewmodel.QuestionBankViewModel
 fun TestConfigScreen(
     uiState: QuestionBankUiState,
     viewModel: QuestionBankViewModel,
-    onEditFilters: () -> Unit
+    onEditFilters: () -> Unit,
+    onStartCbtTest: (count: Int, hours: Int, mins: Int) -> Unit
 ) {
     val snap = uiState.frozenSnapshot ?: uiState.snapshot ?: return
     val filter = snap.filterState
@@ -456,7 +457,16 @@ fun TestConfigScreen(
                                 Brush.horizontalGradient(listOf(Color(0xFFCBD5E1), Color(0xFF94A3B8)))
                             }
                         )
-                        .clickable(enabled = isCountValid, onClick = viewModel::saveTestConfiguration),
+                        .clickable(enabled = isCountValid) {
+                            viewModel.saveTestConfiguration()
+                            if (uiState.solvingMode == SolvingMode.CBT) {
+                                onStartCbtTest(
+                                    uiState.requestedCount,
+                                    uiState.durationHours,
+                                    uiState.durationMinutes
+                                )
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

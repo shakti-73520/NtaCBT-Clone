@@ -94,6 +94,26 @@ data class FilterSnapshot(
     val selectedSubtopicNames: List<String>
 )
 
+data class QuestionDetail(
+    val canonicalKey: String,
+    val sourceId: String,
+    val subjectName: String,
+    val chapterName: String,
+    val uniqueId: Long,
+    val isNpcm: Boolean,
+    val questionHtml: String,
+    val optionA: String,
+    val optionB: String,
+    val optionC: String,
+    val optionD: String,
+    val answerText: String,
+    val explanationHtml: String,
+    val difficulty: String,
+    val quizType: String,
+    val qImage: String?,
+    val eImage: String?
+)
+
 data class TestConfiguration(
     val configId: String,
     val requestedCount: Int,

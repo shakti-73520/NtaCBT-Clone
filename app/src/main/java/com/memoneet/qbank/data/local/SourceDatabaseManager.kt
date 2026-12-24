@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import com.memoneet.qbank.domain.model.ChapterItem
 import com.memoneet.qbank.domain.model.FilterSnapshot
 import com.memoneet.qbank.domain.model.FilterState
+import com.memoneet.qbank.domain.model.QuestionDetail
 import com.memoneet.qbank.domain.model.SolvingMode
 import com.memoneet.qbank.domain.model.SourceInfo
 import com.memoneet.qbank.domain.model.SubjectItem
@@ -428,6 +429,177 @@ class SourceDatabaseManager(
             selectedTopicNames = catalog.topics.filter { it.uid in filter.selectedTopicUids }.map { it.name },
             selectedSubtopicNames = catalog.subtopics.filter { it.uid in filter.selectedSubtopicUids }.map { it.name }
         )
+    }
+
+    suspend fun sampleCbtQuestions(
+        filter: FilterState,
+        catalog: CatalogIndex,
+        requestedCount: Int
+    ): List<QuestionDetail> = withContext(Dispatchers.IO) {
+        val activeSubjectIds = if (filter.selectedSubjectIds.isEmpty()) {
+            catalog.subjects.map { it.id }.toSet()
+        } else {
+            filter.selectedSubjectIds
+        }
+
+        val eligibleChapters = catalog.chapters.filter { ch ->
+            ch.sourceId in activeSubjectIds &&
+                (filter.selectedSections.isEmpty() || (ch.section != null && ch.section in filter.selectedSections))
+        }
+        val selectedChapterUids = if (filter.selectedChapterUids.isEmpty()) {
+            eligibleChapters.map { it.uid }.toSet()
+        } else {
+            filter.selectedChapterUids.intersect(eligibleChapters.map { it.uid }.toSet())
+        }
+
+        val eligibleTopics = catalog.topics.filter { it.chapterUid in selectedChapterUids }
+        val selectedTopicUids = if (filter.selectedTopicUids.isEmpty()) {
+            eligibleTopics.map { it.uid }.toSet()
+        } else {
+            filter.selectedTopicUids.intersect(eligibleTopics.map { it.uid }.toSet())
+        }
+
+        val eligibleSubtopics = catalog.subtopics.filter { it.topicUid in selectedTopicUids }
+        val selectedSubtopicUids = if (filter.selectedSubtopicUids.isEmpty()) {
+            eligibleSubtopics.map { it.uid }.toSet()
+        } else {
+            filter.selectedSubtopicUids.intersect(eligibleSubtopics.map { it.uid }.toSet())
+        }
+
+        val hasHierarchyNarrowing =
+            filter.selectedChapterUids.isNotEmpty() ||
+                filter.selectedTopicUids.isNotEmpty() ||
+                filter.selectedSubtopicUids.isNotEmpty() ||
+                filter.selectedSections.isNotEmpty()
+
+        val uidToChapterName = HashMap<String, String>()
+        val chapterNameByUid = catalog.chapters.associate { it.uid to it.name }
+        val allowedSourceUidKeys: Set<String>? = if (hasHierarchyNarrowing) {
+            val set = HashSet<String>()
+            for (st in eligibleSubtopics) {
+                if (st.uid in selectedSubtopicUids) {
+                    val chName = chapterNameByUid[st.chapterUid] ?: "General"
+                    for (qKey in st.questionIds) {
+                        set.add(qKey)
+                        uidToChapterName.putIfAbsent(qKey, chName)
+                    }
+                }
+            }
+            set
+        } else {
+            for (st in catalog.subtopics) {
+                val chName = chapterNameByUid[st.chapterUid] ?: "General"
+                for (qKey in st.questionIds) {
+                    uidToChapterName.putIfAbsent(qKey, chName)
+                }
+            }
+            null
+        }
+
+        val cbtConsumed = appStateDb.getConsumedKeys(SolvingMode.CBT)
+        val bookmarkedKeys = if (filter.bookmarkedOnly) appStateDb.getBookmarkedKeys() else emptySet()
+
+        val eligibleMeta = cachedQuestions.filter { q ->
+            q.sourceId in activeSubjectIds &&
+                q.canonicalKey !in cbtConsumed &&
+                (allowedSourceUidKeys == null || "${q.sourceId}::${q.uniqueId}" in allowedSourceUidKeys) &&
+                (filter.selectedDifficulties.isEmpty() || q.difficulty in filter.selectedDifficulties) &&
+                (filter.selectedQuestionTypes.isEmpty() || q.quizType in filter.selectedQuestionTypes) &&
+                (filter.selectedSyllabusUpdates.isEmpty() || q.syllabusUpdate in filter.selectedSyllabusUpdates) &&
+                ("2022" !in filter.selectedNcertYears || q.hasNcert22) &&
+                ("2023" !in filter.selectedNcertYears || q.hasNcert23) &&
+                (!filter.bookmarkedOnly || q.canonicalKey in bookmarkedKeys) &&
+                (!filter.hasQuestionImageOnly || q.hasQImage) &&
+                (!filter.hasExplanationImageOnly || q.hasEImage) &&
+                (!filter.hasQuestionVideoOnly || q.hasQVideo) &&
+                (!filter.hasExplanationVideoOnly || q.hasEVideo)
+        }
+
+        val picked = eligibleMeta.shuffled().take(requestedCount)
+        val bySource = picked.groupBy { it.sourceId }
+        val details = mutableListOf<QuestionDetail>()
+
+        for ((sourceId, metas) in bySource) {
+            val db = openDbs[sourceId] ?: continue
+            val qMetas = metas.filter { !it.isNpcm }
+            val npcmMetas = metas.filter { it.isNpcm }
+
+            if (qMetas.isNotEmpty()) {
+                val ids = qMetas.joinToString(",") { it.uniqueId.toString() }
+                val metaMap = qMetas.associateBy { it.uniqueId }
+                db.rawQuery(
+                    """
+                    SELECT unique_id, question, option_a, option_b, option_c, option_d,
+                           answer, explanation, q_image, e_image
+                    FROM questions WHERE unique_id IN ($ids)
+                    """.trimIndent(),
+                    null
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        val uid = c.getLong(0)
+                        val m = metaMap[uid] ?: continue
+                        details += QuestionDetail(
+                            canonicalKey = m.canonicalKey,
+                            sourceId = sourceId,
+                            subjectName = m.subjectName,
+                            chapterName = uidToChapterName["$sourceId::$uid"] ?: m.subjectName,
+                            uniqueId = uid,
+                            isNpcm = false,
+                            questionHtml = c.getString(1) ?: "",
+                            optionA = c.getString(2) ?: "",
+                            optionB = c.getString(3) ?: "",
+                            optionC = c.getString(4) ?: "",
+                            optionD = c.getString(5) ?: "",
+                            answerText = c.getString(6) ?: "",
+                            explanationHtml = c.getString(7) ?: "",
+                            difficulty = m.difficulty,
+                            quizType = m.quizType,
+                            qImage = c.getString(8)?.trim()?.takeIf { it.isNotEmpty() },
+                            eImage = c.getString(9)?.trim()?.takeIf { it.isNotEmpty() }
+                        )
+                    }
+                }
+            }
+
+            if (npcmMetas.isNotEmpty()) {
+                val ids = npcmMetas.joinToString(",") { it.uniqueId.toString() }
+                val metaMap = npcmMetas.associateBy { it.uniqueId }
+                db.rawQuery(
+                    """
+                    SELECT unique_id, question, option_a, option_b, option_c, option_d,
+                           answer, explanation
+                    FROM npcm WHERE unique_id IN ($ids)
+                    """.trimIndent(),
+                    null
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        val uid = c.getLong(0)
+                        val m = metaMap[uid] ?: continue
+                        details += QuestionDetail(
+                            canonicalKey = m.canonicalKey,
+                            sourceId = sourceId,
+                            subjectName = m.subjectName,
+                            chapterName = uidToChapterName["$sourceId::$uid"] ?: m.subjectName,
+                            uniqueId = uid,
+                            isNpcm = true,
+                            questionHtml = c.getString(1) ?: "",
+                            optionA = c.getString(2) ?: "",
+                            optionB = c.getString(3) ?: "",
+                            optionC = c.getString(4) ?: "",
+                            optionD = c.getString(5) ?: "",
+                            answerText = c.getString(6) ?: "",
+                            explanationHtml = c.getString(7) ?: "",
+                            difficulty = m.difficulty,
+                            quizType = m.quizType,
+                            qImage = null,
+                            eImage = null
+                        )
+                    }
+                }
+            }
+        }
+
+        details.sortedBy { it.subjectName }
     }
 
     private fun parseUidJsonArray(json: String?): List<Long> {

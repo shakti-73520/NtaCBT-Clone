@@ -13,9 +13,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.memoneet.qbank.ui.screens.CbtExamScreen
+import com.memoneet.qbank.ui.screens.CbtResultScreen
 import com.memoneet.qbank.ui.screens.QuestionBankScreen
 import com.memoneet.qbank.ui.screens.TestConfigScreen
 import com.memoneet.qbank.ui.theme.MemoNeetTheme
+import com.memoneet.qbank.ui.viewmodel.CbtSessionViewModel
 import com.memoneet.qbank.ui.viewmodel.QuestionBankViewModel
 
 class MainActivity : ComponentActivity() {
@@ -30,7 +33,9 @@ class MainActivity : ComponentActivity() {
             MemoNeetTheme {
                 val navController = rememberNavController()
                 val vm: QuestionBankViewModel = viewModel()
+                val cbtVm: CbtSessionViewModel = viewModel()
                 val uiState by vm.uiState.collectAsState()
+                val cbtState by cbtVm.uiState.collectAsState()
 
                 NavHost(navController = navController, startDestination = "question_bank") {
                     composable("question_bank") {
@@ -48,6 +53,36 @@ class MainActivity : ComponentActivity() {
                             viewModel = vm,
                             onEditFilters = {
                                 navController.popBackStack()
+                            },
+                            onStartCbtTest = { count, hours, mins ->
+                                cbtVm.startCbtSession(
+                                    filter = uiState.filterState,
+                                    requestedCount = count,
+                                    durationHours = hours,
+                                    durationMinutes = mins,
+                                    onReady = {
+                                        navController.navigate("cbt_exam")
+                                    }
+                                )
+                            }
+                        )
+                    }
+                    composable("cbt_exam") {
+                        CbtExamScreen(
+                            uiState = cbtState,
+                            viewModel = cbtVm,
+                            onSubmitted = {
+                                navController.navigate("cbt_result") {
+                                    popUpTo("cbt_exam") { inclusive = true }
+                                }
+                            }
+                        )
+                    }
+                    composable("cbt_result") {
+                        CbtResultScreen(
+                            uiState = cbtState,
+                            onDone = {
+                                navController.popBackStack("question_bank", inclusive = false)
                             }
                         )
                     }

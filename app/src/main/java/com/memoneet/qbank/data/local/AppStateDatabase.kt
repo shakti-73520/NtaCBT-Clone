@@ -197,4 +197,47 @@ class AppStateDatabase(context: Context) :
             SQLiteDatabase.CONFLICT_REPLACE
         )
     }
+
+    fun recordCbtQuestionResults(
+        sessionId: String,
+        results: List<Triple<String, String?, Boolean?>> // (canonicalKey, selectedAnswer, isCorrectOrNull)
+    ) {
+        val db = writableDatabase
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            for ((key, selected, isCorrect) in results) {
+                val parts = key.split("::")
+                val sourceId = parts.getOrNull(0) ?: ""
+                val uid = parts.getOrNull(2)?.toLongOrNull() ?: 0L
+                val status = when (isCorrect) {
+                    true -> "CORRECT"
+                    false -> "INCORRECT"
+                    null -> "UNATTEMPTED"
+                }
+                val mqs = ContentValues().apply {
+                    put("mode", SolvingMode.CBT.name)
+                    put("canonical_key", key)
+                    put("source_id", sourceId)
+                    put("unique_id", uid)
+                    put("status", status)
+                    put("consumed_in_test", 1)
+                    put("last_attempted_at", now)
+                }
+                db.insertWithOnConflict("mode_question_state", null, mqs, SQLiteDatabase.CONFLICT_REPLACE)
+
+                val resp = ContentValues().apply {
+                    put("session_id", sessionId)
+                    put("canonical_key", key)
+                    put("selected_answer", selected)
+                    put("is_correct", when (isCorrect) { true -> 1; false -> 0; null -> -1 })
+                    put("time_spent_ms", 0)
+                }
+                db.insertWithOnConflict("test_responses", null, resp, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 }
