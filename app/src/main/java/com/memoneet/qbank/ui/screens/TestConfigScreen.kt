@@ -72,7 +72,9 @@ import com.memoneet.qbank.ui.viewmodel.QuestionBankViewModel
 fun TestConfigScreen(
     uiState: QuestionBankUiState,
     viewModel: QuestionBankViewModel,
-    onEditFilters: () -> Unit
+    onEditFilters: () -> Unit,
+    onStartTest: () -> Unit,
+    onLaunchNtaMock: () -> Unit
 ) {
     val snap = uiState.frozenSnapshot ?: uiState.snapshot ?: return
     val filter = snap.filterState
@@ -456,16 +458,36 @@ fun TestConfigScreen(
                                 Brush.horizontalGradient(listOf(Color(0xFFCBD5E1), Color(0xFF94A3B8)))
                             }
                         )
-                        .clickable(enabled = isCountValid, onClick = viewModel::saveTestConfiguration),
+                        .clickable(enabled = isCountValid) {
+                            viewModel.saveTestConfiguration()
+                            onStartTest()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Create Test", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("Start CBT Test", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
                 SparkleAccent(flipHorizontal = true)
+            }
+
+            // One-tap official NTA 2019 Mock Paper launcher (178 bundled image questions)
+            OutlinedButton(
+                onClick = onLaunchNtaMock,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MemoColors.PrimaryBlue.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+            ) {
+                Icon(Icons.Default.Bolt, contentDescription = null, tint = MemoColors.PrimaryBlue, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    "Launch Official NTA Mock 2019 (178 Qs • Exact CBT)",
+                    color = MemoColors.PrimaryBlue,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

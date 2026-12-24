@@ -197,4 +197,90 @@ class AppStateDatabase(context: Context) :
             SQLiteDatabase.CONFLICT_REPLACE
         )
     }
+
+    fun toggleBookmark(canonicalKey: String, sourceId: String, uniqueId: Long): Boolean {
+        val db = writableDatabase
+        val exists = db.rawQuery(
+            "SELECT 1 FROM bookmarks WHERE canonical_key = ?",
+            arrayOf(canonicalKey)
+        ).use { it.moveToFirst() }
+        return if (exists) {
+            db.delete("bookmarks", "canonical_key = ?", arrayOf(canonicalKey))
+            false
+        } else {
+            val cv = ContentValues().apply {
+                put("canonical_key", canonicalKey)
+                put("source_id", sourceId)
+                put("unique_id", uniqueId)
+                put("created_at", System.currentTimeMillis())
+            }
+            db.insertWithOnConflict("bookmarks", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            true
+        }
+    }
+
+    fun recordTestCompletion(
+        sessionId: String,
+        configId: String,
+        solvingMode: SolvingMode,
+        startedAtMillis: Long,
+        results: List<Triple<String, Pair<String, Long>, Triple<String?, Boolean?, Int>>>
+    ) {
+        // results: (canonicalKey, (sourceId, uniqueId), (selectedOptStr, isCorrectOrNull, timeMs))
+        val db = writableDatabase
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            val sessCv = ContentValues().apply {
+                put("session_id", sessionId)
+                put("config_id", configId)
+                put("solving_mode", solvingMode.name)
+                put("status", "COMPLETED")
+                put("started_at", startedAtMillis)
+                put("completed_at", now)
+            }
+            db.insertWithOnConflict("test_sessions", null, sessCv, SQLiteDatabase.CONFLICT_REPLACE)
+
+            results.forEachIndexed { idx, (canonicalKey, srcUid, respData) ->
+                val (sourceId, uniqueId) = srcUid
+                val (selectedStr, isCorrect, timeMs) = respData
+
+                val resCv = ContentValues().apply {
+                    put("session_id", sessionId)
+                    put("solving_mode", solvingMode.name)
+                    put("canonical_key", canonicalKey)
+                    put("question_order", idx + 1)
+                }
+                db.insertWithOnConflict("test_question_reservations", null, resCv, SQLiteDatabase.CONFLICT_REPLACE)
+
+                val trCv = ContentValues().apply {
+                    put("session_id", sessionId)
+                    put("canonical_key", canonicalKey)
+                    put("selected_answer", selectedStr)
+                    if (isCorrect != null) put("is_correct", if (isCorrect) 1 else 0) else putNull("is_correct")
+                    put("time_spent_ms", timeMs)
+                }
+                db.insertWithOnConflict("test_responses", null, trCv, SQLiteDatabase.CONFLICT_REPLACE)
+
+                val statusStr = when (isCorrect) {
+                    true -> "CORRECT"
+                    false -> "INCORRECT"
+                    null -> "UNATTEMPTED"
+                }
+                val mqsCv = ContentValues().apply {
+                    put("mode", solvingMode.name)
+                    put("canonical_key", canonicalKey)
+                    put("source_id", sourceId)
+                    put("unique_id", uniqueId)
+                    put("status", statusStr)
+                    put("consumed_in_test", 1)
+                    put("last_attempted_at", now)
+                }
+                db.insertWithOnConflict("mode_question_state", null, mqsCv, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 }
