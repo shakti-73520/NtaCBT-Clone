@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.MemoNeetQuestionBank" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:statusBarColor">#F3F5FD</item>
+        <item name="android:navigationBarColor">#F3F5FD</item>
+    </style>
+</resources>
