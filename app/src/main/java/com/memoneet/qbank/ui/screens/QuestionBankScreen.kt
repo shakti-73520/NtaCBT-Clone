@@ -69,8 +69,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memoneet.qbank.ui.components.CompactFilterRow
+import com.memoneet.qbank.ui.components.DecorativeScreenBackground
 import com.memoneet.qbank.ui.components.DropdownOption
 import com.memoneet.qbank.ui.components.HierarchyDropdownField
+import com.memoneet.qbank.ui.components.SparkleAccent
 import com.memoneet.qbank.ui.theme.MemoColors
 import com.memoneet.qbank.ui.viewmodel.QuestionBankUiState
 import com.memoneet.qbank.ui.viewmodel.QuestionBankViewModel
@@ -90,9 +92,11 @@ fun QuestionBankScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MemoColors.LavenderBg,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    Box(modifier = Modifier.fillMaxSize().background(MemoColors.LavenderBg)) {
+        DecorativeScreenBackground()
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             Row(
                 modifier = Modifier
@@ -553,49 +557,60 @@ fun QuestionBankScreen(
             }
 
             val canApply = (snap?.totalMatchingQuestions ?: 0) > 0
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .shadow(
-                        elevation = if (canApply) 10.dp else 0.dp,
-                        shape = RoundedCornerShape(28.dp),
-                        ambientColor = MemoColors.PrimaryBlue.copy(alpha = 0.4f),
-                        spotColor = MemoColors.PrimaryBlue.copy(alpha = 0.4f)
-                    )
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(
-                        if (canApply) {
-                            Brush.horizontalGradient(
-                                listOf(MemoColors.PrimaryBlueLight, MemoColors.PrimaryBlueDark)
-                            )
-                        } else {
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFFCBD5E1), Color(0xFF94A3B8))
-                            )
-                        }
-                    )
-                    .clickable(enabled = canApply) {
-                        if (viewModel.freezeFiltersForConfig()) {
-                            onApplySuccess()
-                        }
-                    },
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Apply Filters",
-                        color = Color.White,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                SparkleAccent(flipHorizontal = false)
+                Spacer(modifier = Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp)
+                        .shadow(
+                            elevation = if (canApply) 10.dp else 0.dp,
+                            shape = RoundedCornerShape(28.dp),
+                            ambientColor = MemoColors.PrimaryBlue.copy(alpha = 0.4f),
+                            spotColor = MemoColors.PrimaryBlue.copy(alpha = 0.4f)
+                        )
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            if (canApply) {
+                                Brush.horizontalGradient(
+                                    listOf(MemoColors.PrimaryBlueLight, MemoColors.PrimaryBlueDark)
+                                )
+                            } else {
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xFFCBD5E1), Color(0xFF94A3B8))
+                                )
+                            }
+                        )
+                        .clickable(enabled = canApply) {
+                            if (viewModel.freezeFiltersForConfig()) {
+                                onApplySuccess()
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Apply Filters",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                    }
                 }
+                Spacer(modifier = Modifier.width(6.dp))
+                SparkleAccent(flipHorizontal = true)
             }
         }
+    }
     }
 }
 

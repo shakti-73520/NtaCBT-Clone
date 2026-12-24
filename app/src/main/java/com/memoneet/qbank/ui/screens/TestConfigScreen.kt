@@ -60,6 +60,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.memoneet.qbank.domain.model.SolvingMode
+import com.memoneet.qbank.ui.components.DecorativeScreenBackground
+import com.memoneet.qbank.ui.components.HeaderClipboardIllustration
+import com.memoneet.qbank.ui.components.SparkleAccent
 import com.memoneet.qbank.ui.theme.MemoColors
 import com.memoneet.qbank.ui.viewmodel.QuestionBankUiState
 import com.memoneet.qbank.ui.viewmodel.QuestionBankViewModel
@@ -79,38 +82,43 @@ fun TestConfigScreen(
     }
     val isCountValid = uiState.requestedCount in 1..availableUnused
 
-    Scaffold(
-        containerColor = MemoColors.LavenderBg,
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MemoColors.LavenderBg)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onEditFilters) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MemoColors.TextPrimary)
-                }
-                Box(
+    Box(modifier = Modifier.fillMaxSize().background(MemoColors.LavenderBg)) {
+        DecorativeScreenBackground()
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Row(
                     modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            Brush.linearGradient(listOf(MemoColors.PrimaryBlueLight, MemoColors.PrimaryBlueDark)),
-                            RoundedCornerShape(12.dp)
-                        ),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(Icons.Default.MenuBook, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text("NeetDb", color = MemoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Test Configuration", color = MemoColors.TextSecondary, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onEditFilters) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MemoColors.TextPrimary)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .background(
+                                    Brush.linearGradient(listOf(MemoColors.PrimaryBlueLight, MemoColors.PrimaryBlueDark)),
+                                    RoundedCornerShape(12.dp)
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.MenuBook, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("NeetDb", color = MemoColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Test Configuration", color = MemoColors.TextSecondary, fontSize = 12.sp)
+                        }
+                    }
+                    HeaderClipboardIllustration()
                 }
             }
-        }
-    ) { innerPadding ->
+        ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -413,15 +421,23 @@ fun TestConfigScreen(
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = onEditFilters,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp),
-                    shape = RoundedCornerShape(28.dp)
+                        .height(52.dp)
+                        .shadow(6.dp, RoundedCornerShape(28.dp), ambientColor = MemoColors.ShadowTint)
+                        .clickable(onClick = onEditFilters),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MemoColors.CardWhite
                 ) {
-                    Text("BACK", color = MemoColors.TextPrimary, fontWeight = FontWeight.Bold)
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("BACK", color = MemoColors.TextPrimary, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Box(
                     modifier = Modifier
@@ -449,8 +465,10 @@ fun TestConfigScreen(
                         Text("Create Test", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
+                SparkleAccent(flipHorizontal = true)
             }
         }
+    }
     }
 }
 
