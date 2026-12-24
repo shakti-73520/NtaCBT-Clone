@@ -288,9 +288,9 @@ private fun DropdownChecklistPopup(
     ) {
         Surface(
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .shadow(16.dp, RoundedCornerShape(18.dp)),
-            shape = RoundedCornerShape(18.dp),
+                .fillMaxWidth(0.96f)
+                .shadow(18.dp, RoundedCornerShape(20.dp), ambientColor = MemoColors.ShadowTint, spotColor = MemoColors.ShadowTint),
+            shape = RoundedCornerShape(20.dp),
             color = MemoColors.CardWhite,
             border = BorderStroke(1.dp, MemoColors.DividerLight)
         ) {

@@ -272,15 +272,15 @@ fun QuestionBankScreen(
                 onClear = viewModel::clearSubjects
             )
 
-            val subjectAbbrev: (String) -> String = { sourceId ->
-                val name = catalog.subjects.firstOrNull { it.id == sourceId }?.name ?: sourceId
-                when {
-                    name.contains("Bio", ignoreCase = true) -> "Bio"
-                    name.contains("Chem", ignoreCase = true) -> "Chem"
-                    name.contains("Phys", ignoreCase = true) -> "Phys"
-                    name.contains("NTA", ignoreCase = true) -> "NTA"
-                    else -> name.take(6)
-                }
+            val subjectFullName: (String) -> String = { sourceId ->
+                catalog.subjects.firstOrNull { it.id == sourceId }?.name ?: sourceId
+            }
+
+            val smartChapterAbbrev: (String) -> String = { chapterUid ->
+                val raw = catalog.chapters.firstOrNull { it.uid == chapterUid }?.name ?: chapterUid
+                val cleaned = raw.replace(Regex("^\\d+\\.?\\s*"), "").trim()
+                if (cleaned.length <= 18) cleaned
+                else cleaned.split(" ").filter { it.length > 2 }.take(2).joinToString(" ").ifEmpty { cleaned.take(16) }
             }
 
             HierarchyDropdownField(
@@ -290,7 +290,7 @@ fun QuestionBankScreen(
                 iconTint = MemoColors.AccentAmber,
                 iconBg = MemoColors.TintAmber,
                 options = eligibleChapters.map {
-                    DropdownOption(it.uid, it.name, it.questionCount, groupTag = subjectAbbrev(it.sourceId))
+                    DropdownOption(it.uid, it.name, it.questionCount, groupTag = subjectFullName(it.sourceId))
                 },
                 selectedIds = filter.selectedChapterUids,
                 onToggleOption = viewModel::toggleChapter,
@@ -305,7 +305,7 @@ fun QuestionBankScreen(
                 iconTint = MemoColors.AccentPurple,
                 iconBg = MemoColors.TintPurple,
                 options = eligibleTopics.map {
-                    DropdownOption(it.uid, it.name, it.questionCount, groupTag = subjectAbbrev(it.sourceId))
+                    DropdownOption(it.uid, it.name, it.questionCount, groupTag = smartChapterAbbrev(it.chapterUid))
                 },
                 selectedIds = filter.selectedTopicUids,
                 onToggleOption = viewModel::toggleTopic,
