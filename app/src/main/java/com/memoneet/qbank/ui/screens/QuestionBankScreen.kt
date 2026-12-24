@@ -81,7 +81,8 @@ import com.memoneet.qbank.ui.viewmodel.QuestionBankViewModel
 fun QuestionBankScreen(
     uiState: QuestionBankUiState,
     viewModel: QuestionBankViewModel,
-    onApplySuccess: () -> Unit
+    onApplySuccess: () -> Unit,
+    onOpenCbtHistory: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -161,7 +162,7 @@ fun QuestionBankScreen(
                         tint = MemoColors.PrimaryBlue,
                         bg = MemoColors.TintBlue,
                         desc = "CBT Solved History",
-                        onClick = { showComingSoon("CBT Solved History") }
+                        onClick = onOpenCbtHistory
                     )
                     HeaderQuickIcon(
                         icon = Icons.Default.Edit,

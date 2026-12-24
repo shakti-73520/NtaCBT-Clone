@@ -602,6 +602,58 @@ class SourceDatabaseManager(
         details.sortedBy { it.subjectName }
     }
 
+    suspend fun loadQuestionsByCanonicalKeys(keys: List<String>): Map<String, QuestionDetail> = withContext(Dispatchers.IO) {
+        val catalog = cachedIndex ?: initializeAndLoadCatalog()
+        val chapterNameByUid = catalog.chapters.associate { it.uid to it.name }
+        val uidToChapterName = HashMap<String, String>()
+        for (st in catalog.subtopics) {
+            val chName = chapterNameByUid[st.chapterUid] ?: "General"
+            for (qKey in st.questionIds) {
+                uidToChapterName.putIfAbsent(qKey, chName)
+            }
+        }
+
+        val result = HashMap<String, QuestionDetail>()
+        val bySource = keys.groupBy { it.substringBefore("::") }
+        for ((sourceId, srcKeys) in bySource) {
+            val db = openDbs[sourceId] ?: continue
+            val qUids = srcKeys.filter { "::q::" in it }.mapNotNull { it.substringAfterLast("::").toLongOrNull() }
+            if (qUids.isNotEmpty()) {
+                val ids = qUids.joinToString(",")
+                db.rawQuery(
+                    "SELECT unique_id, question, option_a, option_b, option_c, option_d, answer, explanation, difficulty_level, quiz_type, q_image, e_image FROM questions WHERE unique_id IN ($ids)",
+                    null
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        val uid = c.getLong(0)
+                        val key = "$sourceId::q::$uid"
+                        val subj = catalog.subjects.firstOrNull { it.id == sourceId }?.name ?: sourceId
+                        result[key] = QuestionDetail(
+                            canonicalKey = key,
+                            sourceId = sourceId,
+                            subjectName = subj,
+                            chapterName = uidToChapterName["$sourceId::$uid"] ?: subj,
+                            uniqueId = uid,
+                            isNpcm = false,
+                            questionHtml = c.getString(1) ?: "",
+                            optionA = c.getString(2) ?: "",
+                            optionB = c.getString(3) ?: "",
+                            optionC = c.getString(4) ?: "",
+                            optionD = c.getString(5) ?: "",
+                            answerText = c.getString(6) ?: "",
+                            explanationHtml = c.getString(7) ?: "",
+                            difficulty = normalizeDifficulty(c.getString(8)),
+                            quizType = normalizeQuizType(c.getString(9)),
+                            qImage = c.getString(10)?.trim()?.takeIf { it.isNotEmpty() },
+                            eImage = c.getString(11)?.trim()?.takeIf { it.isNotEmpty() }
+                        )
+                    }
+                }
+            }
+        }
+        result
+    }
+
     private fun parseUidJsonArray(json: String?): List<Long> {
         if (json.isNullOrBlank()) return emptyList()
         return try {

@@ -14,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.memoneet.qbank.ui.screens.CbtExamScreen
+import com.memoneet.qbank.ui.screens.CbtHistoryScreen
 import com.memoneet.qbank.ui.screens.CbtResultScreen
 import com.memoneet.qbank.ui.screens.QuestionBankScreen
 import com.memoneet.qbank.ui.screens.TestConfigScreen
@@ -44,6 +45,19 @@ class MainActivity : ComponentActivity() {
                             viewModel = vm,
                             onApplySuccess = {
                                 navController.navigate("test_config")
+                            },
+                            onOpenCbtHistory = {
+                                navController.navigate("cbt_history")
+                            }
+                        )
+                    }
+                    composable("cbt_history") {
+                        CbtHistoryScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenSession = { summary ->
+                                cbtVm.loadSavedSessionForReview(summary) {
+                                    navController.navigate("cbt_result")
+                                }
                             }
                         )
                     }

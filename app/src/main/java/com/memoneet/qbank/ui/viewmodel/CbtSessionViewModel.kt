@@ -295,6 +295,17 @@ class CbtSessionViewModel(application: Application) : AndroidViewModel(applicati
 
         viewModelScope.launch {
             appStateDb.recordCbtQuestionResults(s.sessionId, dbRecords)
+            val title = s.questions.map { it.subjectName }.distinct().joinToString(", ").ifBlank { "CBT Mock" }
+            appStateDb.saveCompletedCbtSession(
+                sessionId = s.sessionId,
+                title = title,
+                totalQuestions = s.questions.size,
+                score = score,
+                maxScore = s.questions.size * 4,
+                correctCount = correct,
+                wrongCount = wrong,
+                skippedCount = skipped
+            )
         }
 
         _uiState.update {
@@ -310,6 +321,55 @@ class CbtSessionViewModel(application: Application) : AndroidViewModel(applicati
                 wrongCount = wrong,
                 skippedCount = skipped
             )
+        }
+    }
+
+    fun loadSavedSessionForReview(
+        summary: com.memoneet.qbank.data.local.AppStateDatabase.SavedCbtSessionSummary,
+        onReady: () -> Unit
+    ) {
+        _uiState.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            val savedResponses = appStateDb.getSessionResponses(summary.sessionId)
+            val keys = savedResponses.map { it.first }
+            val detailsMap = sourceManager.loadQuestionsByCanonicalKeys(keys)
+
+            val rows = savedResponses.mapIndexedNotNull { idx, (key, selOpt, isCorr) ->
+                val detail = detailsMap[key] ?: return@mapIndexedNotNull null
+                val correctIdx = resolveCorrectOptionIndex(detail)
+                val outcome = when (isCorr) {
+                    1 -> "Correct"
+                    0 -> "Wrong"
+                    else -> "Skipped"
+                }
+                val marks = when (isCorr) {
+                    1 -> 4
+                    0 -> -1
+                    else -> 0
+                }
+                CbtResultRow(
+                    displayNumber = idx + 1,
+                    detail = detail,
+                    selectedOptionIndex = selOpt,
+                    correctOptionIndex = correctIdx,
+                    status = if (selOpt != null) CbtQuestionStatus.ANSWERED else CbtQuestionStatus.NOT_ANSWERED,
+                    outcome = outcome,
+                    marksAwarded = marks
+                )
+            }
+
+            _uiState.value = CbtSessionUiState(
+                isLoading = false,
+                sessionId = summary.sessionId,
+                isSubmitted = true,
+                resultRows = rows,
+                totalScore = summary.score,
+                maxScore = summary.maxScore,
+                correctCount = summary.correctCount,
+                wrongCount = summary.wrongCount,
+                skippedCount = summary.skippedCount
+            )
+            onReady()
         }
     }
 

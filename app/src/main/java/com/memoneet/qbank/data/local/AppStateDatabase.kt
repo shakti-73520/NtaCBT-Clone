@@ -240,4 +240,80 @@ class AppStateDatabase(context: Context) :
             db.endTransaction()
         }
     }
+
+    fun saveCompletedCbtSession(
+        sessionId: String,
+        title: String,
+        totalQuestions: Int,
+        score: Int,
+        maxScore: Int,
+        correctCount: Int,
+        wrongCount: Int,
+        skippedCount: Int
+    ) {
+        val now = System.currentTimeMillis()
+        val meta = "$title|$totalQuestions|$score|$maxScore|$correctCount|$wrongCount|$skippedCount"
+        val cv = ContentValues().apply {
+            put("session_id", sessionId)
+            put("config_id", meta)
+            put("solving_mode", SolvingMode.CBT.name)
+            put("status", "COMPLETED")
+            put("started_at", now)
+            put("completed_at", now)
+        }
+        writableDatabase.insertWithOnConflict("test_sessions", null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    data class SavedCbtSessionSummary(
+        val sessionId: String,
+        val title: String,
+        val totalQuestions: Int,
+        val score: Int,
+        val maxScore: Int,
+        val correctCount: Int,
+        val wrongCount: Int,
+        val skippedCount: Int,
+        val completedAt: Long
+    )
+
+    fun getCompletedCbtSessions(): List<SavedCbtSessionSummary> {
+        val list = mutableListOf<SavedCbtSessionSummary>()
+        readableDatabase.rawQuery(
+            "SELECT session_id, config_id, completed_at FROM test_sessions WHERE solving_mode = ? AND status = 'COMPLETED' ORDER BY completed_at DESC",
+            arrayOf(SolvingMode.CBT.name)
+        ).use { c ->
+            while (c.moveToNext()) {
+                val sid = c.getString(0) ?: continue
+                val parts = (c.getString(1) ?: "").split("|")
+                list += SavedCbtSessionSummary(
+                    sessionId = sid,
+                    title = parts.getOrNull(0)?.ifBlank { "CBT Mock Test" } ?: "CBT Mock Test",
+                    totalQuestions = parts.getOrNull(1)?.toIntOrNull() ?: 0,
+                    score = parts.getOrNull(2)?.toIntOrNull() ?: 0,
+                    maxScore = parts.getOrNull(3)?.toIntOrNull() ?: 0,
+                    correctCount = parts.getOrNull(4)?.toIntOrNull() ?: 0,
+                    wrongCount = parts.getOrNull(5)?.toIntOrNull() ?: 0,
+                    skippedCount = parts.getOrNull(6)?.toIntOrNull() ?: 0,
+                    completedAt = c.getLong(2)
+                )
+            }
+        }
+        return list
+    }
+
+    fun getSessionResponses(sessionId: String): List<Triple<String, Int?, Int>> {
+        val list = mutableListOf<Triple<String, Int?, Int>>()
+        readableDatabase.rawQuery(
+            "SELECT canonical_key, selected_answer, is_correct FROM test_responses WHERE session_id = ?",
+            arrayOf(sessionId)
+        ).use { c ->
+            while (c.moveToNext()) {
+                val key = c.getString(0) ?: continue
+                val sel = c.getString(1)?.toIntOrNull()
+                val isCorr = c.getInt(2)
+                list += Triple(key, sel, isCorr)
+            }
+        }
+        return list
+    }
 }
