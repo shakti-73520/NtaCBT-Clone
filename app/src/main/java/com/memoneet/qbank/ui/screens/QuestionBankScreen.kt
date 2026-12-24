@@ -25,7 +25,9 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FormatListBulleted
@@ -142,7 +144,7 @@ fun QuestionBankScreen(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     HeaderQuickIcon(
                         icon = Icons.Default.AutoStories,
                         tint = MemoColors.AccentPink,
@@ -151,11 +153,18 @@ fun QuestionBankScreen(
                         onClick = { showComingSoon("Mistake Book") }
                     )
                     HeaderQuickIcon(
-                        icon = Icons.Default.History,
+                        icon = Icons.Default.Computer,
+                        tint = MemoColors.PrimaryBlue,
+                        bg = MemoColors.TintBlue,
+                        desc = "CBT Solved History",
+                        onClick = { showComingSoon("CBT Solved History") }
+                    )
+                    HeaderQuickIcon(
+                        icon = Icons.Default.Edit,
                         tint = MemoColors.AccentPurple,
                         bg = MemoColors.TintPurple,
-                        desc = "History",
-                        onClick = { showComingSoon("History") }
+                        desc = "Stylus Solved History",
+                        onClick = { showComingSoon("Stylus Solved History") }
                     )
                     HeaderQuickIcon(
                         icon = Icons.Default.Assessment,
