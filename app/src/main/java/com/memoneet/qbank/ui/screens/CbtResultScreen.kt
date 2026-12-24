@@ -406,7 +406,7 @@ private fun SolutionsTab(
                 val progress = (listState.firstVisibleItemIndex.toFloat() / (rows.size - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
                 val thumbOffsetY = (progress * scrollableTrackPx).roundToInt()
 
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = showScrollOverlay,
                     enter = fadeIn(),
                     exit = fadeOut(),
